@@ -121,6 +121,14 @@ function projectName(id) {
   return data.projects.find(p => p.id === id)?.name || "General Work";
 }
 
+function invoiceServiceLabel(invoice) {
+  if (!invoice) return "General Work";
+  const proj = invoice.projectId ? data.projects.find(p => p.id === invoice.projectId)?.name : "";
+  const note = (invoice.notes || "").trim();
+  if (proj && note && proj !== note) return `${proj} · ${note}`;
+  return proj || note || "General Work";
+}
+
 function invoiceNumber() {
   const n = String(data.settings.nextInvoice || 1).padStart(3, "0");
   return `${data.settings.invoicePrefix || "TB"}-${n}`;
@@ -777,7 +785,7 @@ function dashboard() {
               <div style="display:flex; align-items:center; gap:12px;">
                 <div class="hero-badge-icon" style="width:36px; height:36px; font-size:16px; background:#eff6ff; color:#0066ff; border:1px solid #bfdbfe;">📄</div>
                 <div>
-                  <div class="primary-text">${escape(i.number)}</div>
+                  <div class="primary-text">${escape(i.number)} &middot; <span style="font-weight:600; color:var(--text-secondary);">${escape(invoiceServiceLabel(i))}</span></div>
                   <div class="secondary-text">${escape(clientName(i.clientId))} &middot; Due ${dateText(i.dueDate)}</div>
                 </div>
               </div>
@@ -798,7 +806,7 @@ function dashboard() {
    ========================================================================== */
 function invoices() {
   const q = searchText.toLowerCase();
-  const rows = [...data.invoices].filter(i => `${i.number} ${clientName(i.clientId)}`.toLowerCase().includes(q)).sort((a,b) => b.issueDate.localeCompare(a.issueDate));
+  const rows = [...data.invoices].filter(i => `${i.number} ${clientName(i.clientId)} ${invoiceServiceLabel(i)}`.toLowerCase().includes(q)).sort((a,b) => b.issueDate.localeCompare(a.issueDate));
   
   return `
     ${heading("Invoices", "Create invoices and keep track of what clients owe you.", `
@@ -835,7 +843,7 @@ function invoices() {
               <tr class="clickable" data-action="invoice-detail" data-id="${i.id}">
                 <td>
                   <div class="primary-text">${escape(i.number)}</div>
-                  <div class="secondary-text">${escape(projectName(i.projectId))}</div>
+                  <div class="secondary-text">${escape(invoiceServiceLabel(i))}</div>
                 </td>
                 <td>
                   <div class="primary-text">${escape(clientName(i.clientId))}</div>
@@ -862,7 +870,7 @@ function invoices() {
               <div class="imc-left">
                 <div class="imc-number">${escape(i.number)}</div>
                 <div class="imc-client">${escape(clientName(i.clientId))}</div>
-                ${i.projectId ? `<div class="imc-project">${escape(projectName(i.projectId))}</div>` : ""}
+                <div class="imc-project">${escape(invoiceServiceLabel(i))}</div>
               </div>
               <div class="imc-right">
                 <div class="imc-amount money">${currency(balance(i))}</div>
@@ -946,7 +954,10 @@ function payments() {
               return `
                 <tr>
                   <td>${dateText(p.date)}</td>
-                  <td class="primary-text">${escape(inv?.number || p.invoiceNumber || "—")}</td>
+                  <td>
+                    <div class="primary-text">${escape(inv?.number || p.invoiceNumber || "—")}</div>
+                    ${inv ? `<div class="secondary-text">${escape(invoiceServiceLabel(inv))}</div>` : ""}
+                  </td>
                   <td>${escape(inv ? clientName(inv.clientId) : "—")}</td>
                   <td><span class="status status-paid">${escape(p.mode)}</span></td>
                   <td>${escape(p.reference || "—")}</td>
@@ -971,6 +982,7 @@ function payments() {
                 <div class="imc-left">
                   <div class="imc-number">${escape(inv?.number || p.invoiceNumber || "Direct Deposit")}</div>
                   <div class="imc-client">${escape(inv ? clientName(inv.clientId) : "Payment")}</div>
+                  ${inv ? `<div class="imc-project">${escape(invoiceServiceLabel(inv))}</div>` : ""}
                 </div>
                 <div class="imc-right">
                   <div class="imc-amount money positive">+${currency(p.amount)}</div>
@@ -1568,7 +1580,7 @@ function paymentForm(invoiceId = "", paymentId = "") {
           <select name="invoiceId" required>
             ${available.map(i => `
               <option value="${i.id}" ${i.id === (selected ? selected.id : "") ? "selected" : ""}>
-                ${escape(i.number)} &middot; ${escape(clientName(i.clientId))} (${currency(isEdit && i.id === currentInvoiceId ? balance(i) + Number(pmt.amount || 0) : balance(i))} due)
+                ${escape(i.number)} &middot; ${escape(invoiceServiceLabel(i))} &middot; ${escape(clientName(i.clientId))} (${currency(isEdit && i.id === currentInvoiceId ? balance(i) + Number(pmt.amount || 0) : balance(i))} due)
               </option>
             `).join("")}
           </select>
@@ -1819,7 +1831,7 @@ function invoiceDetail(id) {
   if (!i) return;
   const payments = data.payments.filter(p => p.invoiceId === id).sort((a,b) => b.date.localeCompare(a.date));
   
-  showModal(i.number, `
+  showModal(`${i.number} · ${invoiceServiceLabel(i)}`, `
     <div class="form">
       <div class="invoice-summary">
         <div><span>Client</span><strong style="color:var(--text-primary);">${escape(clientName(i.clientId))}</strong></div>
