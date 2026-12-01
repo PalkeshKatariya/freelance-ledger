@@ -1,9 +1,9 @@
-const CACHE = "total-berries-v16";
+const CACHE = "total-berries-v17";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=12.0",
-  "./app.js?v=14.0",
+  "./styles.css?v=13.0",
+  "./app.js?v=15.0",
   "./manifest.webmanifest?v=14.0",
   "./icon.svg?v=14.0",
   "./favicon-32x32.png?v=14.0",
